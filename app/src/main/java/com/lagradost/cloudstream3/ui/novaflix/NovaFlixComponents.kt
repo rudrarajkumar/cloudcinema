@@ -45,7 +45,7 @@ import coil3.compose.AsyncImage
 
 object NfColors {
     val Bg = Color(0xFF0A0A0D)
-    val Surface = Color(0xFF15151C)
+    val Surface = Color(0xFF0F1914)
     val Elevated = Color(0xFF1F1F2A)
     val Crimson = Color(0xFF00E676)
     val TextPrimary = Color(0xFFFFFFFF)
@@ -225,6 +225,15 @@ fun NovaHeroBillboard(
     val item = heroes.getOrNull(heroIndex) ?: return
     Box(modifier = Modifier.fillMaxWidth().height(450.dp).background(NfColors.Surface)) {
         if (!item.posterUrl.isNullOrBlank()) {
+            Text(
+                text = item.name,
+                color = Color(0xFF69F0AE).copy(alpha = 0.55f),
+                fontSize = 11.5.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.align(Alignment.Center).padding(10.dp)
+            )
             AsyncImage(model = com.lagradost.cloudstream3.utils.buildFastPosterRequest(androidx.compose.ui.platform.LocalContext.current, item.posterUrl), contentDescription = item.name, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
         }
         Box(
@@ -317,7 +326,16 @@ fun NovaPosterCard(item: NovaMediaItem, onClick: () -> Unit, width: Dp = 142.dp,
                 .background(NfColors.Surface).border(0.75.dp, NfColors.Border, RoundedCornerShape(8.dp))
         ) {
             if (!item.posterUrl.isNullOrBlank()) {
-                AsyncImage(model = com.lagradost.cloudstream3.utils.buildFastPosterRequest(androidx.compose.ui.platform.LocalContext.current, item.posterUrl), contentDescription = item.name, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                Text(
+                text = item.name,
+                color = Color(0xFF69F0AE).copy(alpha = 0.55f),
+                fontSize = 11.5.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.align(Alignment.Center).padding(10.dp)
+            )
+            AsyncImage(model = com.lagradost.cloudstream3.utils.buildFastPosterRequest(androidx.compose.ui.platform.LocalContext.current, item.posterUrl), contentDescription = item.name, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
             } else {
                 Box(modifier = Modifier.fillMaxSize().padding(10.dp), contentAlignment = Alignment.Center) {
                     Text(text = item.name, color = NfColors.TextSecondary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 3, overflow = TextOverflow.Ellipsis)

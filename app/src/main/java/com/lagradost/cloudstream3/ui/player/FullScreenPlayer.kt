@@ -477,6 +477,7 @@ open class FullScreenPlayer : AbstractPlayerFragment<FragmentPlayerBinding>(
         }
         playerHostView?.requestUpdateBrightnessOverlayOnNextLayout()
         super.onResume()
+        view?.let { attachJioHotstarOverlay(it) }
     }
 
     override fun onStop() {

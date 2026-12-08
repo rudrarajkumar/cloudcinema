@@ -173,7 +173,8 @@ fun NovaFlixRoot() {
 
     val guardBadgeText = if (guardRem > 0) "GUARD ${NovaFlixStudyGuard.formatMmSs(guardRem)}" else null
 
-    Box(modifier = Modifier.fillMaxSize().background(NfColors.Bg)) {
+    Box(modifier = Modifier.fillMaxSize()) {
+        CinejoyAmbientBackground()
         val filteredRows = remember(rows, selectedTab) {
             when (selectedTab) {
                 "Movies" -> rows.mapNotNull { row ->
@@ -285,14 +286,14 @@ fun NovaFlixRoot() {
             }
         }
 
-        NovaFlixTopBar(
+        CinejoyFloatingTopBar(
             selectedTab = selectedTab, tabs = tabs, guardText = guardBadgeText,
             onSelectTab = { selectedTab = it }, onOpenSearch = { searchOpen = true }, onRefresh = { triggerHomeLoad() },
             onOpenStudyGuard = { activity?.let { NovaFlixStudyGuard.showDailyLimitPicker(it, mandatory = false) } },
         )
 
         if (searchOpen) {
-            NovaFlixSearchOverlay(onClose = { searchOpen = false }, onSelectItem = { item -> openDetails(item) })
+            CinejoySearchOverlay(trendingItems = rows.flatMap { it.items }.distinctBy { it.url }.take(24), onClose = { searchOpen = false }, onSelectItem = { item -> openDetails(item) })
         }
 
         if (activeDetailsItem != null) {

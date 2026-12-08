@@ -21,21 +21,20 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.lagradost.cloudstream3.ui.NovaFlixStudyGuard
 import com.lagradost.cloudstream3.ui.novaflix.NovaBackIcon
 import com.lagradost.cloudstream3.ui.novaflix.NovaColors
 import com.lagradost.cloudstream3.ui.novaflix.NovaEpisodesIcon
-import com.lagradost.cloudstream3.ui.novaflix.NovaHeartIcon
 import com.lagradost.cloudstream3.ui.novaflix.NovaLockIcon
 import com.lagradost.cloudstream3.ui.novaflix.NovaPlayIcon
 import com.lagradost.cloudstream3.ui.novaflix.NovaSettingsIcon
-import com.lagradost.cloudstream3.ui.NovaFlixStudyGuard
 import com.lagradost.cloudstream3.utils.videoskip.NovaSkipPrefs
 import com.lagradost.cloudstream3.utils.videoskip.VideoSkipStamp
 
@@ -51,7 +50,7 @@ data class JioPlayerUiState(
     val isLiked: Boolean = false,
     val hasNextEpisode: Boolean = true,
     val stamps: List<VideoSkipStamp> = emptyList(),
-    val activeDrawerTab: Int? = null // null = closed, 0 = Watch Next, 1 = Episodes
+    val activeDrawerTab: Int? = null
 )
 
 @Composable
@@ -92,7 +91,7 @@ fun JioHotstarPlayerHud(
                 }.getOrDefault(0.6f)
         )
     }
-    var showSpeedPicker by remember { mutableStateOf(false) }
+    var showCinejoySettings by remember { mutableStateOf(false) }
     var autoSkipEnabled by remember { mutableStateOf(NovaSkipPrefs.isAutoSkipEnabled(context)) }
     var lastAutoSkippedStart by remember { mutableLongStateOf(-1L) }
 
@@ -100,7 +99,6 @@ fun JioHotstarPlayerHud(
         NovaSkipPrefs.activeStampAt(state.stamps, state.positionMs)
     }
 
-    // Trigger Auto-Skip once per stamp when enabled
     LaunchedEffect(activeStamp?.timestamp?.startMs, autoSkipEnabled) {
         val stamp = activeStamp ?: return@LaunchedEffect
         if (autoSkipEnabled && lastAutoSkippedStart != stamp.timestamp.startMs) {
@@ -117,11 +115,11 @@ fun JioHotstarPlayerHud(
                 interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
             ) { onToggleControls() }
     ) {
-        // Locked mini unlock pill only
+        // Locked pill
         if (state.isLocked && state.isControlsVisible) {
             Surface(
                 shape = RoundedCornerShape(50),
-                color = Color.Black.copy(alpha = 0.72f),
+                color = Color(0xCC0A140F),
                 border = BorderStroke(1.dp, NovaColors.AccentGreenBorder),
                 modifier = Modifier
                     .align(Alignment.TopEnd)
@@ -139,18 +137,18 @@ fun JioHotstarPlayerHud(
             }
         }
 
-        // Floating Skip Intro / Opening / Credits / Sponsor Pill (visible even when HUD is hidden)
+        // Floating Skip Opening / Intro / Credits / Sponsor Pill
         AnimatedVisibility(
-            visible = activeStamp != null && !state.isLocked && state.activeDrawerTab == null,
+            visible = activeStamp != null && !state.isLocked && state.activeDrawerTab == null && !showCinejoySettings,
             enter = fadeIn(),
             exit = fadeOut(),
             modifier = Modifier
                 .align(Alignment.BottomEnd)
-                .padding(end = 22.dp, bottom = if (state.isControlsVisible) 96.dp else 28.dp)
+                .padding(end = 24.dp, bottom = if (state.isControlsVisible) 88.dp else 28.dp)
         ) {
             activeStamp?.let { stamp ->
                 Surface(
-                    shape = RoundedCornerShape(8.dp),
+                    shape = RoundedCornerShape(10.dp),
                     color = Color(0xE60B1711),
                     border = BorderStroke(1.2.dp, NovaColors.AccentGreen),
                     modifier = Modifier.clickable { onSkipStamp(stamp) }
@@ -172,9 +170,9 @@ fun JioHotstarPlayerHud(
             }
         }
 
-        // Main JioHotstar Controls Overlay
+        // Main Cinejoy Minimalist Controls Overlay
         AnimatedVisibility(
-            visible = state.isControlsVisible && !state.isLocked && state.activeDrawerTab == null,
+            visible = state.isControlsVisible && !state.isLocked && state.activeDrawerTab == null && !showCinejoySettings,
             enter = fadeIn(),
             exit = fadeOut(),
             modifier = Modifier.fillMaxSize()
@@ -184,28 +182,37 @@ fun JioHotstarPlayerHud(
                     .fillMaxSize()
                     .background(
                         Brush.verticalGradient(
-                            0.0f to Color.Black.copy(alpha = 0.72f),
-                            0.25f to Color.Transparent,
-                            0.72f to Color.Transparent,
-                            1.0f to Color.Black.copy(alpha = 0.85f)
+                            0.0f to Color.Black.copy(alpha = 0.68f),
+                            0.24f to Color.Transparent,
+                            0.74f to Color.Transparent,
+                            1.0f to Color.Black.copy(alpha = 0.82f)
                         )
                     )
             ) {
-                // ===== 1. TOP BAR (JioHotstar: Back + Title/Ep on Left; Source/Lock/Settings/Resize + Guard on Right) =====
+                // 1. TOP BAR: Back + Centered Title + Guard Pill + Resize
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .align(Alignment.TopCenter)
-                        .padding(horizontal = 18.dp, vertical = 14.dp),
+                        .padding(horizontal = 20.dp, vertical = 14.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    IconButton(onClick = onBack) {
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(CircleShape)
+                            .clickable { onBack() },
+                        contentAlignment = Alignment.Center
+                    ) {
                         NovaBackIcon(tint = Color.White, modifier = Modifier.size(22.dp))
                     }
-                    Spacer(Modifier.width(6.dp))
-                    Column(modifier = Modifier.weight(1f)) {
+
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier.weight(1f).padding(horizontal = 12.dp)
+                    ) {
                         Text(
-                            text = state.title.ifBlank { "NovaFlix Player" },
+                            text = state.title.ifBlank { "NovaFlix" },
                             color = Color.White,
                             fontSize = 16.sp,
                             fontWeight = FontWeight.SemiBold,
@@ -215,8 +222,8 @@ fun JioHotstarPlayerHud(
                         if (state.subtitle.isNotBlank()) {
                             Text(
                                 text = state.subtitle,
-                                color = Color(0xFFB3BEB8),
-                                fontSize = 12.sp,
+                                color = Color(0xFFB5C4BC),
+                                fontSize = 11.5.sp,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -234,44 +241,24 @@ fun JioHotstarPlayerHud(
                                 text = "GUARD ${NovaFlixStudyGuard.formatMmSs(guardRem)}",
                                 color = Color.White,
                                 fontSize = 11.sp,
-                                fontWeight = FontWeight.SemiBold,
+                                fontWeight = FontWeight.Bold,
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                             )
                         }
                     }
 
-                    // Auto-Skip quick toggle pill
-                    Surface(
-                        shape = RoundedCornerShape(50),
-                        color = if (autoSkipEnabled) NovaColors.AccentGreenGlass else Color.White.copy(alpha = 0.1f),
-                        border = BorderStroke(1.dp, if (autoSkipEnabled) NovaColors.AccentGreen else Color.White.copy(alpha = 0.25f)),
+                    Box(
                         modifier = Modifier
-                            .padding(end = 8.dp)
-                            .clickable {
-                                autoSkipEnabled = !autoSkipEnabled
-                                NovaSkipPrefs.setAutoSkipEnabled(context, autoSkipEnabled)
-                            }
+                            .size(38.dp)
+                            .clip(CircleShape)
+                            .clickable { onCycleResize() },
+                        contentAlignment = Alignment.Center
                     ) {
-                        Text(
-                            text = if (autoSkipEnabled) "Auto-Skip ON" else "Auto-Skip OFF",
-                            color = if (autoSkipEnabled) NovaColors.AccentGreenMint else Color.White,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                        )
+                        Text("⛶", color = Color.White, fontSize = 18.sp)
                     }
-
-                    PlayerTopChip("Sources", onOpenSources)
-                    IconButton(onClick = onToggleLock) {
-                        NovaLockIcon(tint = Color.White, modifier = Modifier.size(20.dp))
-                    }
-                    IconButton(onClick = onOpenSettings) {
-                        NovaSettingsIcon(tint = Color.White, modifier = Modifier.size(20.dp))
-                    }
-                    PlayerTopChip("⛶", onCycleResize)
                 }
 
-                // ===== 2. LEFT VERTICAL BRIGHTNESS BAR (Exact JioHotstar style) =====
+                // 2. LEFT VERTICAL BRIGHTNESS SLIDER
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     modifier = Modifier
@@ -289,113 +276,102 @@ fun JioHotstarPlayerHud(
                             }
                         }
                 ) {
-                    Text("☀", color = Color.White.copy(alpha = 0.9f), fontSize = 16.sp)
+                    Text("☀", color = Color.White.copy(alpha = 0.85f), fontSize = 15.sp)
                     Spacer(Modifier.height(8.dp))
                     Box(
-                        modifier = Modifier
-                            .width(24.dp)
-                            .height(150.dp),
+                        modifier = Modifier.width(24.dp).height(140.dp),
                         contentAlignment = Alignment.BottomCenter
                     ) {
                         Box(
-                            modifier = Modifier
-                                .width(2.5.dp)
-                                .fillMaxHeight()
+                            modifier = Modifier.width(2.5.dp).fillMaxHeight()
                                 .clip(RoundedCornerShape(2.dp))
                                 .background(Color.White.copy(alpha = 0.25f))
                         )
                         Box(
-                            modifier = Modifier
-                                .width(2.5.dp)
-                                .fillMaxHeight(brightness.coerceIn(0.05f, 1f))
+                            modifier = Modifier.width(2.5.dp).fillMaxHeight(brightness.coerceIn(0.05f, 1f))
                                 .clip(RoundedCornerShape(2.dp))
                                 .background(NovaColors.AccentGreen)
                         )
                     }
                 }
 
-                // ===== 3. CENTER CLEAN CONTROLS («   ||   ») — NO EMPTY BOX =====
+                // 3. CENTER CINEJOY CONTROLS (10↺   ||   ↻10)
                 Row(
                     modifier = Modifier.align(Alignment.Center),
-                    horizontalArrangement = Arrangement.spacedBy(86.dp),
+                    horizontalArrangement = Arrangement.spacedBy(56.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Box(
-                        modifier = Modifier
-                            .size(56.dp)
-                            .clip(CircleShape)
-                            .clickable { onSeekByMs(-10_000L) },
+                        modifier = Modifier.size(62.dp).clip(CircleShape).clickable { onSeekByMs(-10_000L) },
                         contentAlignment = Alignment.Center
                     ) {
-                        Text("«", color = Color.White, fontSize = 38.sp, fontWeight = FontWeight.Light)
-                    }
-
-                    Box(
-                        modifier = Modifier
-                            .size(68.dp)
-                            .clip(CircleShape)
-                            .clickable { onPlayPause() },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        if (state.isPlaying) {
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Box(Modifier.width(5.dp).height(28.dp).clip(RoundedCornerShape(2.dp)).background(Color.White))
-                                Box(Modifier.width(5.dp).height(28.dp).clip(RoundedCornerShape(2.dp)).background(Color.White))
-                            }
-                        } else {
-                            NovaPlayIcon(tint = Color.White, modifier = Modifier.size(42.dp))
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text("↺", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+                            Text("10", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                         }
                     }
 
                     Box(
-                        modifier = Modifier
-                            .size(56.dp)
-                            .clip(CircleShape)
-                            .clickable { onSeekByMs(10_000L) },
+                        modifier = Modifier.size(72.dp).clip(CircleShape).clickable { onPlayPause() },
                         contentAlignment = Alignment.Center
                     ) {
-                        Text("»", color = Color.White, fontSize = 38.sp, fontWeight = FontWeight.Light)
+                        if (state.isPlaying) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                                Box(Modifier.width(7.dp).height(34.dp).clip(RoundedCornerShape(3.dp)).background(Color.White))
+                                Box(Modifier.width(7.dp).height(34.dp).clip(RoundedCornerShape(3.dp)).background(Color.White))
+                            }
+                        } else {
+                            NovaPlayIcon(tint = Color.White, modifier = Modifier.size(46.dp))
+                        }
+                    }
+
+                    Box(
+                        modifier = Modifier.size(62.dp).clip(CircleShape).clickable { onSeekByMs(10_000L) },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text("↻", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+                            Text("10", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        }
                     }
                 }
 
-                // ===== 4. BOTTOM SEEKBAR WITH SKIP MARKERS + JIOHOTSTAR ACTION BAR =====
+                // 4. BOTTOM RAZOR-THIN GREEN SEEKBAR + COMPACT CINEJOY ACTION ROW
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .align(Alignment.BottomCenter)
-                        .padding(horizontal = 20.dp, vertical = 12.dp)
+                        .padding(horizontal = 24.dp, vertical = 14.dp)
                 ) {
-                    // Seekbar row + remaining time
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier.fillMaxWidth()
                     ) {
+                        Text(
+                            text = formatPlayerTime(state.positionMs),
+                            color = Color.White.copy(alpha = 0.9f),
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium
+                        )
+                        Spacer(Modifier.width(12.dp))
                         val duration = state.durationMs.coerceAtLeast(1L)
                         val progress = (state.positionMs.toFloat() / duration.toFloat()).coerceIn(0f, 1f)
 
                         Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                            // Chapter / Skip Stamp dot markers along the seekbar
                             Canvas(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(14.dp)
-                                    .padding(horizontal = 8.dp)
+                                modifier = Modifier.fillMaxWidth().height(12.dp).padding(horizontal = 8.dp)
                             ) {
                                 state.stamps.forEach { stamp ->
                                     val x = (stamp.timestamp.startMs.toFloat() / duration.toFloat())
                                         .coerceIn(0f, 1f) * size.width
-                                    drawCircle(
-                                        color = NovaColors.AccentGreenMint,
-                                        radius = 3.5f,
-                                        center = Offset(x, size.height / 2f)
-                                    )
+                                    drawCircle(NovaColors.AccentGreenMint, radius = 3.5f, center = Offset(x, size.height / 2f))
                                 }
                             }
                             Slider(
                                 value = progress,
                                 onValueChange = { frac -> onSeekToMs((frac * duration).toLong()) },
                                 colors = SliderDefaults.colors(
-                                    thumbColor = Color.White,
+                                    thumbColor = NovaColors.AccentGreen,
                                     activeTrackColor = NovaColors.AccentGreen,
                                     inactiveTrackColor = Color.White.copy(alpha = 0.25f)
                                 ),
@@ -404,36 +380,32 @@ fun JioHotstarPlayerHud(
                         }
                         Spacer(Modifier.width(12.dp))
                         Text(
-                            text = formatPlayerTime((state.durationMs - state.positionMs).coerceAtLeast(0L)),
-                            color = Color.White.copy(alpha = 0.9f),
-                            fontSize = 13.sp,
+                            text = formatPlayerTime(state.durationMs),
+                            color = Color.White.copy(alpha = 0.75f),
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.Medium
                         )
                     }
 
-                    // Bottom Action Bar: Watch Next | Episodes (Left) — Speed | Rate | Next Episode (Right)
+                    // Centered Cinejoy Bottom Action Strip
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 2.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
+                        modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
+                        horizontalArrangement = Arrangement.Center,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(22.dp), verticalAlignment = Alignment.CenterVertically) {
-                            BottomActionItem(label = "Watch Next", iconText = "◎") { onOpenDrawer(0) }
-                            BottomActionItem(label = "Episodes", iconContent = { NovaEpisodesIcon(tint = Color.White, modifier = Modifier.size(18.dp)) }) { onOpenDrawer(1) }
-                        }
-
-                        Row(horizontalArrangement = Arrangement.spacedBy(22.dp), verticalAlignment = Alignment.CenterVertically) {
-                            BottomActionItem(
-                                label = "Speed ${trimSpeed(state.playbackSpeed)}x",
-                                iconText = "◔"
-                            ) { showSpeedPicker = true }
-
-                            BottomActionItem(label = if (state.isLiked) "Rated" else "Rate", iconContent = { NovaHeartIcon(filled = state.isLiked, tint = if (state.isLiked) NovaColors.AccentGreen else Color.White, modifier = Modifier.size(18.dp)) }) { onToggleRate() }
-
+                        Row(horizontalArrangement = Arrangement.spacedBy(26.dp), verticalAlignment = Alignment.CenterVertically) {
+                            CinejoyBottomAction(label = "Episodes", iconContent = { NovaEpisodesIcon(Color.White, Modifier.size(17.dp)) }) {
+                                onOpenDrawer(1)
+                            }
+                            CinejoyBottomAction(label = "Servers", iconText = "☁") { onOpenSources() }
+                            CinejoyBottomAction(label = "Lock", iconContent = { NovaLockIcon(Color.White, Modifier.size(17.dp)) }) {
+                                onToggleLock()
+                            }
+                            CinejoyBottomAction(label = "Settings", iconContent = { NovaSettingsIcon(Color.White, Modifier.size(17.dp)) }) {
+                                showCinejoySettings = true
+                            }
                             if (state.hasNextEpisode) {
-                                BottomActionItem(label = "Next Episode", iconText = "⏭") { onNextEpisode() }
+                                CinejoyBottomAction(label = "Next", iconText = "⏭") { onNextEpisode() }
                             }
                         }
                     }
@@ -441,7 +413,113 @@ fun JioHotstarPlayerHud(
             }
         }
 
-        // ===== 5. JIOHOTSTAR WATCH NEXT / EPISODES DRAWER =====
+        // 5. CINEJOY 2x2 FROSTED-GLASS SETTINGS SHEET
+        AnimatedVisibility(
+            visible = showCinejoySettings && !state.isLocked,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier.fillMaxSize()
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color(0xE8080D0B))
+                    .clickable(enabled = false) {}
+                    .padding(horizontal = 24.dp, vertical = 18.dp)
+            ) {
+                Column(modifier = Modifier.fillMaxSize()) {
+                    // 2x2 Glass Cards
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
+                        CinejoySettingsCard("QUALITY & SERVER", "Change Source / Mirror", Modifier.weight(1f)) {
+                            showCinejoySettings = false
+                            onOpenSources()
+                        }
+                        CinejoySettingsCard("AUDIO & SUBTITLES", "Tracks & Delay", Modifier.weight(1f)) {
+                            showCinejoySettings = false
+                            onOpenSettings()
+                        }
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
+                        CinejoySettingsCard("ASPECT RATIO", "Fit / Fill / Zoom", Modifier.weight(1f)) {
+                            onCycleResize()
+                        }
+                        CinejoySettingsCard("EPISODES", "Season & Episode List", Modifier.weight(1f)) {
+                            showCinejoySettings = false
+                            onOpenDrawer(1)
+                        }
+                    }
+
+                    Spacer(Modifier.height(18.dp))
+
+                    // Auto-Skip Row
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column {
+                            Text("Auto-Skip Intros, Credits & Sponsors", color = Color.White, fontSize = 14.5.sp, fontWeight = FontWeight.Medium)
+                            Text("Automatically jumps openings, recaps, credits & sponsors", color = Color(0xFF93A69C), fontSize = 12.sp)
+                        }
+                        Switch(
+                            checked = autoSkipEnabled,
+                            onCheckedChange = {
+                                autoSkipEnabled = it
+                                NovaSkipPrefs.setAutoSkipEnabled(context, it)
+                            },
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = Color.Black,
+                                checkedTrackColor = NovaColors.AccentGreen
+                            )
+                        )
+                    }
+
+                    Spacer(Modifier.height(10.dp))
+
+                    // Playback Speed Pills
+                    Text("Playback Speed", color = Color(0xFF9EB3A7), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    Spacer(Modifier.height(8.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                        listOf(0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 1.75f, 2.0f).forEach { sp ->
+                            val sel = kotlin.math.abs(sp - state.playbackSpeed) < 0.01f
+                            Surface(
+                                shape = RoundedCornerShape(10.dp),
+                                color = if (sel) NovaColors.AccentGreen else Color.White.copy(alpha = 0.08f),
+                                modifier = Modifier.weight(1f).clickable { onChangeSpeed(sp) }
+                            ) {
+                                Text(
+                                    text = "${trimSpeed(sp)}x",
+                                    color = if (sel) Color.Black else Color.White,
+                                    fontSize = 12.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier.padding(vertical = 10.dp)
+                                )
+                            }
+                        }
+                    }
+
+                    Spacer(Modifier.weight(1f))
+
+                    // Bottom CLOSE bar (exact Cinejoy style)
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = Color.White.copy(alpha = 0.10f),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(44.dp)
+                            .clickable { showCinejoySettings = false }
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Text("CLOSE", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
+                        }
+                    }
+                }
+            }
+        }
+
+        // 6. EPISODES / WATCH NEXT DRAWER
         AnimatedVisibility(
             visible = state.activeDrawerTab != null && !state.isLocked,
             enter = fadeIn(),
@@ -467,87 +545,46 @@ fun JioHotstarPlayerHud(
                 onDownloadClick = onDownloadEpisode
             )
         }
+    }
+}
 
-        // Speed Picker Dialog (0.5x to 2.0x including 1.5x & 1.75x)
-        if (showSpeedPicker) {
-            val speeds = listOf(0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 1.75f, 2.0f)
-            AlertDialog(
-                onDismissRequest = { showSpeedPicker = false },
-                containerColor = NovaColors.CardSurface,
-                title = { Text("Playback Speed", color = Color.White, fontWeight = FontWeight.Bold) },
-                text = {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        speeds.forEach { sp ->
-                            val selected = kotlin.math.abs(sp - state.playbackSpeed) < 0.01f
-                            Surface(
-                                shape = RoundedCornerShape(10.dp),
-                                color = if (selected) NovaColors.AccentGreen else Color.White.copy(alpha = 0.08f),
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .clickable {
-                                        onChangeSpeed(sp)
-                                        showSpeedPicker = false
-                                    }
-                            ) {
-                                Text(
-                                    text = "${trimSpeed(sp)}x",
-                                    color = if (selected) Color.Black else Color.White,
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    modifier = Modifier.padding(vertical = 10.dp),
-                                    textAlign = androidx.compose.ui.text.style.TextAlign.Center
-                                )
-                            }
-                        }
-                    }
-                },
-                confirmButton = {
-                    TextButton(onClick = { showSpeedPicker = false }) {
-                        Text("Close", color = NovaColors.AccentGreen)
-                    }
-                }
-            )
+@Composable
+private fun CinejoySettingsCard(
+    label: String,
+    value: String,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    Surface(
+        shape = RoundedCornerShape(12.dp),
+        color = Color.White.copy(alpha = 0.07f),
+        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.12f)),
+        modifier = modifier.clickable { onClick() }
+    ) {
+        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
+            Text(label, color = Color(0xFF9EB3A7), fontSize = 11.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.sp)
+            Spacer(Modifier.height(4.dp))
+            Text(value, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
 
 @Composable
-private fun PlayerTopChip(label: String, onClick: () -> Unit) {
-    Text(
-        text = label,
-        color = Color.White,
-        fontSize = 13.sp,
-        fontWeight = FontWeight.SemiBold,
-        modifier = Modifier
-            .clip(RoundedCornerShape(6.dp))
-            .clickable { onClick() }
-            .padding(horizontal = 8.dp, vertical = 6.dp)
-    )
-}
-
-@Composable
-private fun BottomActionItem(
+private fun CinejoyBottomAction(
     label: String,
     iconContent: (@Composable () -> Unit)? = null,
     iconText: String? = null,
-    iconTint: Color = Color.White,
     onClick: () -> Unit
 ) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
-            .clip(RoundedCornerShape(6.dp))
+            .clip(RoundedCornerShape(8.dp))
             .clickable { onClick() }
-            .padding(horizontal = 6.dp, vertical = 6.dp)
+            .padding(horizontal = 8.dp, vertical = 6.dp)
     ) {
-        if (iconContent != null) {
-            iconContent()
-        } else if (iconText != null) {
-            Text(iconText, color = iconTint, fontSize = 16.sp)
-        }
+        if (iconContent != null) iconContent()
+        else if (iconText != null) Text(iconText, color = Color.White, fontSize = 16.sp)
         Spacer(Modifier.width(6.dp))
         Text(label, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium)
     }
@@ -561,5 +598,6 @@ private fun formatPlayerTime(ms: Long): String {
     val h = totalSec / 3600
     val m = (totalSec % 3600) / 60
     val s = totalSec % 60
-    return String.format("%02d:%02d:%02d", h, m, s)
+    return if (h > 0) String.format("%d:%02d:%02d", h, m, s)
+    else String.format("%d:%02d", m, s)
 }

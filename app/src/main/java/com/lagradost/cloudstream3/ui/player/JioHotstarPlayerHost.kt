@@ -50,7 +50,7 @@ object JioHotstarPlayerHost {
         if (root.findViewWithTag<View>(OVERLAY_TAG) != null) return
 
         // Hide the old cluttered XML HUD so only the clean JioHotstar UI renders
-        legacyHudRoot?.isVisible = false
+        legacyHudRoot?.let { it.isVisible = false; it.alpha = 0f }
 
         val composeView = ComposeView(root.context).apply {
             tag = OVERLAY_TAG
@@ -68,6 +68,7 @@ object JioHotstarPlayerHost {
                     // Poll player state + auto-hide controls after 4 seconds of inactivity
                     LaunchedEffect(Unit) {
                         while (true) {
+                            legacyHudRoot?.let { if (it.visibility != View.GONE) { it.visibility = View.GONE; it.alpha = 0f } }
                             val now = System.currentTimeMillis()
                             val playing = runCatching { isPlayingProvider() }.getOrDefault(false)
                             val shouldAutoHide = uiState.isControlsVisible &&
