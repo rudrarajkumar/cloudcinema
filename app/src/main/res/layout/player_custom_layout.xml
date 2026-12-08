@@ -133,7 +133,7 @@
             android:id="@+id/shadow_overlay"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:background="@color/black_overlay" />
+            android:background="@drawable/bg_cinema_vignette" />
 
         <RelativeLayout
             android:layout_width="match_parent"
@@ -494,7 +494,8 @@
                         android:layout_width="70dp"
                         android:layout_height="70dp"
                         android:layout_gravity="center"
-                        android:background="@drawable/video_tap_button"
+                        android:padding="16dp"
+                        android:background="@drawable/bg_cinema_circle_glass"
                         android:nextFocusLeft="@id/player_rew"
 
                         android:nextFocusRight="@id/player_ffwd"
@@ -710,7 +711,12 @@
                 android:id="@+id/bottom_player_bar"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="10dp"
+                android:layout_marginStart="22dp"
+                android:layout_marginEnd="22dp"
+                android:layout_marginBottom="16dp"
+                android:paddingTop="8dp"
+                android:paddingBottom="4dp"
+                android:background="@drawable/bg_cinema_dock_glass"
                 android:gravity="center_vertical"
                 android:orientation="vertical"
                 app:layout_constraintBottom_toBottomOf="parent"
@@ -774,15 +780,15 @@
                         android:layout_width="0dp"
                         android:layout_height="30dp"
                         android:layout_weight="1"
-                        app:bar_height="2dp"
+                        app:bar_height="5dp"
                         app:layout_constraintBottom_toBottomOf="@id/exo_position"
                         app:layout_constraintEnd_toStartOf="@id/exo_duration"
                         app:layout_constraintStart_toEndOf="@+id/exo_position"
                         app:played_color="?attr/colorPrimary"
 
                         app:scrubber_color="?attr/colorPrimary"
-                        app:scrubber_dragged_size="26dp"
-                        app:scrubber_enabled_size="24dp"
+                        app:scrubber_dragged_size="20dp"
+                        app:scrubber_enabled_size="16dp"
                         app:unplayed_color="@color/videoProgress" />
 
                     <TextView
@@ -1147,7 +1153,7 @@
         android:id="@+id/player_episode_overlay"
         android:visibility="gone"
         android:padding="5dp"
-        android:background="?attr/primaryBlackBackground"
+        android:background="@drawable/bg_cinema_drawer_glass"
         android:orientation="vertical"
         android:layout_gravity="end"
         android:layout_width="wrap_content"

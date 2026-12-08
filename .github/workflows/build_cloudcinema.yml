@@ -1,0 +1,38 @@
+name: Build CloudCinema APK
+
+on:
+  push:
+    branches: [ master, main ]
+    paths-ignore:
+      - '*.md'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: "cloudcinema-apk-${{ github.ref }}"
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Grant execute permission for gradlew
+        run: chmod +x gradlew
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+      - name: Build CloudCinema APK
+        run: ./gradlew assembleStableDebug --no-daemon
+      - name: Upload CloudCinema APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: CloudCinema-Tablet-APK
+          path: app/build/outputs/apk/stable/debug/*.apk
+          if-no-files-found: error
