@@ -265,7 +265,7 @@ fun CinejoySearchOverlay(
                                 if (q.trim().length >= 2) {
                                     scope.launch {
                                         isSearching = true
-                                        results = runCatching { NovaFlixRepository.searchUnified(q.trim()) }.getOrDefault(emptyList())
+                                        results = runCatching { NovaFlixRepository.searchAll(q.trim()) }.getOrDefault(emptyList())
                                         isSearching = false
                                     }
                                 } else {
