@@ -8,9 +8,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -26,7 +23,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
+import com.lagradost.cloudstream3.ui.novaflix.NovaCloseIcon
 import com.lagradost.cloudstream3.ui.novaflix.NovaColors
+import com.lagradost.cloudstream3.ui.novaflix.NovaPlayIcon
 import com.lagradost.cloudstream3.utils.buildFastPosterRequest
 
 data class JioEpisodeCardModel(
@@ -81,7 +80,7 @@ fun JioHotstarPlayerDrawer(
                 DrawerTabTitle("Episodes", activeTab == 1) { activeTab = 1 }
             }
             IconButton(onClick = onClose) {
-                Icon(Icons.Default.Close, "Close", tint = Color.White, modifier = Modifier.size(24.dp))
+                NovaCloseIcon(tint = Color.White, modifier = Modifier.size(22.dp))
             }
         }
 
@@ -150,11 +149,7 @@ fun JioHotstarPlayerDrawer(
                                         )
                                     )
                             )
-                            Icon(
-                                imageVector = Icons.Default.PlayArrow,
-                                contentDescription = null,
-                                tint = Color.White,
-                                modifier = Modifier
+                            NovaPlayIcon(tint = Color.White, modifier = Modifier
                                     .align(Alignment.BottomStart)
                                     .padding(8.dp)
                                     .size(22.dp)
@@ -226,11 +221,7 @@ fun JioHotstarPlayerDrawer(
                                 contentScale = ContentScale.Crop,
                                 modifier = Modifier.fillMaxSize()
                             )
-                            Icon(
-                                imageVector = Icons.Default.PlayArrow,
-                                contentDescription = null,
-                                tint = Color.White,
-                                modifier = Modifier
+                            NovaPlayIcon(tint = Color.White, modifier = Modifier
                                     .align(Alignment.BottomStart)
                                     .padding(8.dp)
                                     .size(20.dp)
@@ -360,7 +351,7 @@ fun JioHotstarDetailModal(
                             .clip(CircleShape)
                             .background(Color.Black.copy(alpha = 0.45f))
                     ) {
-                        Icon(Icons.Default.Close, "Close", tint = Color.White)
+                        NovaCloseIcon(tint = Color.White, modifier = Modifier.size(20.dp))
                     }
 
                     // Bottom Language Selector Bar + Mute toggle
@@ -457,7 +448,7 @@ fun JioHotstarDetailModal(
                             .fillMaxWidth()
                             .height(46.dp)
                     ) {
-                        Icon(Icons.Default.PlayArrow, null, modifier = Modifier.size(20.dp))
+                        NovaPlayIcon(tint = Color.Black, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
                         Text(ctaLabel, fontWeight = FontWeight.Bold, fontSize = 14.sp)
                         if (ctaSubLabel.isNotBlank()) {

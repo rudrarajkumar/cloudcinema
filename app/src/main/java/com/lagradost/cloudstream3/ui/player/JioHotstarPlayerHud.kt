@@ -13,14 +13,6 @@ import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.FavoriteBorder
-import androidx.compose.material.icons.filled.List
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -36,7 +28,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.lagradost.cloudstream3.ui.novaflix.NovaBackIcon
 import com.lagradost.cloudstream3.ui.novaflix.NovaColors
+import com.lagradost.cloudstream3.ui.novaflix.NovaEpisodesIcon
+import com.lagradost.cloudstream3.ui.novaflix.NovaHeartIcon
+import com.lagradost.cloudstream3.ui.novaflix.NovaLockIcon
+import com.lagradost.cloudstream3.ui.novaflix.NovaPlayIcon
+import com.lagradost.cloudstream3.ui.novaflix.NovaSettingsIcon
 import com.lagradost.cloudstream3.ui.NovaFlixStudyGuard
 import com.lagradost.cloudstream3.utils.videoskip.NovaSkipPrefs
 import com.lagradost.cloudstream3.utils.videoskip.VideoSkipStamp
@@ -134,7 +132,7 @@ fun JioHotstarPlayerHud(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
                 ) {
-                    Icon(Icons.Default.Lock, null, tint = NovaColors.AccentGreen, modifier = Modifier.size(16.dp))
+                    NovaLockIcon(tint = NovaColors.AccentGreen, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(6.dp))
                     Text("Unlock", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                 }
@@ -202,7 +200,7 @@ fun JioHotstarPlayerHud(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.Default.ArrowBack, "Back", tint = Color.White, modifier = Modifier.size(24.dp))
+                        NovaBackIcon(tint = Color.White, modifier = Modifier.size(22.dp))
                     }
                     Spacer(Modifier.width(6.dp))
                     Column(modifier = Modifier.weight(1f)) {
@@ -265,10 +263,10 @@ fun JioHotstarPlayerHud(
 
                     PlayerTopChip("Sources", onOpenSources)
                     IconButton(onClick = onToggleLock) {
-                        Icon(Icons.Default.Lock, "Lock", tint = Color.White, modifier = Modifier.size(21.dp))
+                        NovaLockIcon(tint = Color.White, modifier = Modifier.size(20.dp))
                     }
                     IconButton(onClick = onOpenSettings) {
-                        Icon(Icons.Default.Settings, "Settings", tint = Color.White, modifier = Modifier.size(21.dp))
+                        NovaSettingsIcon(tint = Color.White, modifier = Modifier.size(20.dp))
                     }
                     PlayerTopChip("⛶", onCycleResize)
                 }
@@ -345,7 +343,7 @@ fun JioHotstarPlayerHud(
                                 Box(Modifier.width(5.dp).height(28.dp).clip(RoundedCornerShape(2.dp)).background(Color.White))
                             }
                         } else {
-                            Icon(Icons.Default.PlayArrow, "Play", tint = Color.White, modifier = Modifier.size(46.dp))
+                            NovaPlayIcon(tint = Color.White, modifier = Modifier.size(42.dp))
                         }
                     }
 
@@ -423,7 +421,7 @@ fun JioHotstarPlayerHud(
                     ) {
                         Row(horizontalArrangement = Arrangement.spacedBy(22.dp), verticalAlignment = Alignment.CenterVertically) {
                             BottomActionItem(label = "Watch Next", iconText = "◎") { onOpenDrawer(0) }
-                            BottomActionItem(label = "Episodes", icon = Icons.Default.List) { onOpenDrawer(1) }
+                            BottomActionItem(label = "Episodes", iconContent = { NovaEpisodesIcon(tint = Color.White, modifier = Modifier.size(18.dp)) }) { onOpenDrawer(1) }
                         }
 
                         Row(horizontalArrangement = Arrangement.spacedBy(22.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -432,11 +430,7 @@ fun JioHotstarPlayerHud(
                                 iconText = "◔"
                             ) { showSpeedPicker = true }
 
-                            BottomActionItem(
-                                label = if (state.isLiked) "Rated" else "Rate",
-                                icon = if (state.isLiked) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                                iconTint = if (state.isLiked) NovaColors.AccentGreen else Color.White
-                            ) { onToggleRate() }
+                            BottomActionItem(label = if (state.isLiked) "Rated" else "Rate", iconContent = { NovaHeartIcon(filled = state.isLiked, tint = if (state.isLiked) NovaColors.AccentGreen else Color.White, modifier = Modifier.size(18.dp)) }) { onToggleRate() }
 
                             if (state.hasNextEpisode) {
                                 BottomActionItem(label = "Next Episode", iconText = "⏭") { onNextEpisode() }
@@ -537,7 +531,7 @@ private fun PlayerTopChip(label: String, onClick: () -> Unit) {
 @Composable
 private fun BottomActionItem(
     label: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector? = null,
+    iconContent: (@Composable () -> Unit)? = null,
     iconText: String? = null,
     iconTint: Color = Color.White,
     onClick: () -> Unit
@@ -549,8 +543,8 @@ private fun BottomActionItem(
             .clickable { onClick() }
             .padding(horizontal = 6.dp, vertical = 6.dp)
     ) {
-        if (icon != null) {
-            Icon(icon, null, tint = iconTint, modifier = Modifier.size(18.dp))
+        if (iconContent != null) {
+            iconContent()
         } else if (iconText != null) {
             Text(iconText, color = iconTint, fontSize = 16.sp)
         }

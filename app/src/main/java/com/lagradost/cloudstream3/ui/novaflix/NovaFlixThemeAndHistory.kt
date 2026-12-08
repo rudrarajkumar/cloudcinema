@@ -7,9 +7,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -79,12 +76,7 @@ fun NovaContinueWatchingRow(
                     .clickable { showConfirm = true }
                     .padding(horizontal = 8.dp, vertical = 4.dp)
             ) {
-                Icon(
-                    imageVector = Icons.Default.Delete,
-                    contentDescription = "Clear Watch History",
-                    tint = NovaColors.AccentGreen,
-                    modifier = Modifier.size(17.dp)
-                )
+                NovaDeleteIcon(tint = NovaColors.AccentGreen, modifier = Modifier.size(17.dp))
                 Spacer(Modifier.width(4.dp))
                 Text("Clear All", color = NovaColors.AccentGreen, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
             }
@@ -124,12 +116,7 @@ fun NovaContinueWatchingRow(
                                 .clickable { onRemoveItem(item) },
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(
-                                imageVector = Icons.Default.Close,
-                                contentDescription = "Remove from Continue Watching",
-                                tint = NovaColors.AccentGreenMint,
-                                modifier = Modifier.size(15.dp)
-                            )
+                            NovaCloseIcon(tint = NovaColors.AccentGreenMint, modifier = Modifier.size(15.dp))
                         }
                         item.subtitleHint?.takeIf { it.isNotBlank() }?.let { hint ->
                             Box(
