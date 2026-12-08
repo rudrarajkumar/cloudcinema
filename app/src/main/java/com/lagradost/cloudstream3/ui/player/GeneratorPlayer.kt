@@ -2162,6 +2162,20 @@ class GeneratorPlayer : FullScreenPlayer() {
                     nextRight = FOCUS_SELF,
                 )
                 val episodes = allMeta ?: emptyList()
+                latestJioEpisodes = episodes.mapIndexed { idx, ep ->
+                    JioEpisodeCardModel(
+                        index = idx,
+                        season = ep.season ?: 1,
+                        episode = ep.episode,
+                        title = ep.name?.takeIf { it.isNotBlank() } ?: "Episode ${ep.episode}",
+                        metaLine = buildString {
+                            append("S${ep.season ?: 1} E${ep.episode}")
+                            ep.runTime?.let { if (it > 0) append(" • ${it}m") }
+                        },
+                        description = ep.description.orEmpty(),
+                        thumbnailUrl = ep.poster
+                    )
+                }
                 (playerEpisodeList.adapter as? EpisodeAdapter)?.submitList(episodes)
 
                 // Scroll to current episode
@@ -2320,6 +2334,7 @@ class GeneratorPlayer : FullScreenPlayer() {
 
         observe(viewModel.currentStamps) { (stamps, instance) ->
             if (instance != viewModel.state.instance) return@observe // Outdated observe
+            latestSkipStamps = stamps
             player.addTimeStamps(stamps)
         }
 

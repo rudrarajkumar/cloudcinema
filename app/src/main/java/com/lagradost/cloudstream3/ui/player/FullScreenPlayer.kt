@@ -1689,4 +1689,43 @@ open class FullScreenPlayer : AbstractPlayerFragment<FragmentPlayerBinding>(
                 .start()
         }
     }
+
+    protected fun attachJioHotstarOverlay(rootView: android.view.View) {
+        val vg = rootView as? android.view.ViewGroup ?: return
+        JioHotstarPlayerHost.attach(
+            root = vg,
+            legacyHudRoot = playerBinding?.root,
+            titleProvider = { playerBinding?.playerVideoTitle?.text?.toString().orEmpty() },
+            subtitleProvider = { playerBinding?.playerVideoTitleRez?.text?.toString().orEmpty() },
+            isPlayingProvider = { player.getIsPlaying() },
+            positionProvider = { player.getPosition() ?: 0L },
+            durationProvider = { player.getDuration() ?: 0L },
+            speedProvider = { player.getPlaybackSpeed() },
+            stampsProvider = { currentStampsList() },
+            episodesProvider = { latestJioEpisodes },
+            watchNextProvider = { emptyList() },
+            onBack = { activity?.onBackPressedDispatcher?.onBackPressed() },
+            onPlayPause = { player.handleEvent(CSPlayerEvent.PlayPauseToggle) },
+            onPauseOnly = { player.handleEvent(CSPlayerEvent.Pause) },
+            onSeekByMs = { delta -> player.seekTime(delta) },
+            onSeekToMs = { target -> player.seekTo(target) },
+            onOpenSources = { showMirrorsDialogue() },
+            onOpenSettings = {
+                context?.let { ctx ->
+                    playerBinding?.let { b -> CloudCinemaPlayerEnhancer.showSettingsDialog(ctx, b) }
+                }
+            },
+            onCycleResize = { nextResize() },
+            onChangeSpeed = { sp -> setPlayBackSpeed(sp) },
+            onNextEpisode = { player.handleEvent(CSPlayerEvent.NextEpisode) },
+            onSkipToStampEnd = { stamp -> player.seekTo(stamp.timestamp.endMs) },
+            onPickEpisode = { toggleEpisodesOverlay(true) },
+            onPickWatchNext = { }
+        )
+    }
+
+    protected var latestSkipStamps: List<com.lagradost.cloudstream3.utils.videoskip.VideoSkipStamp> = emptyList()
+    protected var latestJioEpisodes: List<JioEpisodeCardModel> = emptyList()
+    protected open fun currentStampsList(): List<com.lagradost.cloudstream3.utils.videoskip.VideoSkipStamp> = latestSkipStamps
+
 }

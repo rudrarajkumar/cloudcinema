@@ -355,4 +355,17 @@ object NovaFlixRepository {
         saveList(context, cur, continueWatching = true)
         return cur
     }
+
+    fun removeContinueWatching(context: Context, item: NovaMediaItem): List<NovaMediaItem> {
+        val cur = loadSavedList(context, continueWatching = true)
+            .filterNot { it.url == item.url && it.apiName == item.apiName }
+        saveList(context, cur, continueWatching = true)
+        return cur
+    }
+
+    fun clearContinueWatching(context: Context): List<NovaMediaItem> {
+        saveList(context, emptyList(), continueWatching = true)
+        return emptyList()
+    }
+
 }

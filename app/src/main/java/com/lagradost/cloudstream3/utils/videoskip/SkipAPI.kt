@@ -19,6 +19,7 @@ enum class SkipType(@StringRes val res: Int) {
     Credits(R.string.skip_type_credits),
     Intro(R.string.skip_type_intro),
     Preview(R.string.skip_type_preview),
+    Sponsor(R.string.skip_type_sponsor),
 }
 
 data class SkipStamp(
@@ -61,7 +62,7 @@ abstract class SkipAPI {
     }
 
     companion object {
-        private val skipApis: List<SkipAPI> = listOf(AniSkip(), TheIntroDBSkip(), IntroDbSkip(), AnimeSkip())
+        private val skipApis: List<SkipAPI> = listOf(AniSkip(), TheIntroDBSkip(), IntroDbSkip(), AnimeSkip(), SponsorSkipAPI())
         private val cachedStamps = ConcurrentHashMap<Int, List<VideoSkipStamp>>()
 
         /** Get all video timestamps from an episode */
@@ -75,6 +76,7 @@ abstract class SkipAPI {
                 return list
             }
 
+            val collected = mutableListOf<VideoSkipStamp>()
             for (api in skipApis) {
                 /** Unsupported type, so we do not waste a get call */
                 if (!api.supportedTypes.contains(data.type)) {
@@ -87,18 +89,23 @@ abstract class SkipAPI {
                     continue
                 }
 
-                return stamps.map { stamp ->
-                    VideoSkipStamp(
-                        timestamp = stamp,
-                        skipToNextEpisode = hasNextEpisode && episodeDurationMs - stamp.endMs < 20_000L,
-                        source = api.name
-                    )
-                }.also { stamps ->
-                    /** Put in cache, this is such small data, it should be fine to never clear it */
-                    cachedStamps[episode.id] = stamps
+                stamps.forEach { stamp ->
+                    val overlaps = collected.any { existing ->
+                        existing.timestamp.type == stamp.type &&
+                            kotlin.math.abs(existing.timestamp.startMs - stamp.startMs) < 5_000L
+                    }
+                    if (!overlaps) {
+                        collected += VideoSkipStamp(
+                            timestamp = stamp,
+                            skipToNextEpisode = hasNextEpisode && episodeDurationMs - stamp.endMs < 20_000L,
+                            source = api.name
+                        )
+                    }
                 }
             }
-            return emptyList()
+            return collected.sortedBy { it.timestamp.startMs }.also { merged ->
+                if (merged.isNotEmpty()) cachedStamps[episode.id] = merged
+            }
         }
     }
 }

@@ -109,7 +109,7 @@ fun NovaFlixRoot() {
             statusText = "Loading unified catalog..."
             val (h, r) = NovaFlixRepository.loadUnifiedHome()
             if (r.isNotEmpty()) {
-                heroes = h; rows = r; heroIndex = 0
+                heroes = h; rows = r; heroIndex = 0; com.lagradost.cloudstream3.utils.prefetchHeroBanners(context, h.map { it.posterUrl to null })
             } else {
                 statusText = "Could not load catalog right now. Check your internet or tap Refresh."
             }
@@ -241,7 +241,14 @@ fun NovaFlixRoot() {
                 }
 
                 if (selectedTab == "Home" && continueList.isNotEmpty()) {
-                    item(key = "continue_watching") { NovaMediaRow(title = "Continue Watching", items = continueList, onItemClick = { openDetails(it) }) }
+                    item(key = "continue_watching") {
+                        NovaContinueWatchingRow(
+                            items = continueList,
+                            onItemClick = { openDetails(it) },
+                            onRemoveItem = { item -> continueList = NovaFlixRepository.removeContinueWatching(context, item) },
+                            onClearAll = { continueList = NovaFlixRepository.clearContinueWatching(context) }
+                        )
+                    }
                 }
                 if (selectedTab == "Home" && myList.isNotEmpty()) {
                     item(key = "my_list_row") { NovaMediaRow(title = "My List", items = myList, onItemClick = { openDetails(it) }) }
