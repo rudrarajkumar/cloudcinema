@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="cinema_card_width">148dp</dimen>
+    <dimen name="cinema_card_height">224dp</dimen>
+    <dimen name="cinema_card_margin">7dp</dimen>
+    <dimen name="cinema_card_radius">14dp</dimen>
+    <dimen name="cinema_hero_height">540dp</dimen>
+</resources>

@@ -982,7 +982,7 @@ class PlayerGestureHelper(private val playerView: PlayerView) {
             /** Double-tap */
             tapCount++
             doubleTapToken++ // cancel any pending single-tap runnable
-            if (doubleTapPauseEnabled) {
+            if (doubleTapPauseEnabled && CloudCinemaPrefs.isDoubleTapPauseEnabled(context)) {
                 when {
                     x < viewWidth / 2f - (DOUBLE_TAP_PAUSE_PERCENTAGE * viewWidth) -> {
                         if (doubleTapEnabled) rewind()

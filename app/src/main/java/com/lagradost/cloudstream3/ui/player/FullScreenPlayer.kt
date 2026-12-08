@@ -1294,6 +1294,23 @@ open class FullScreenPlayer : AbstractPlayerFragment<FragmentPlayerBinding>(
     }
 
     private fun handleKeyEvent(event: KeyEvent, hasNavigated: Boolean): Boolean {
+        context?.let { ctx ->
+            if (CloudCinemaPlayerEnhancer.handleCinemaKeyEvent(
+                    context = ctx,
+                    event = event,
+                    isLocked = isLocked,
+                    binding = playerBinding,
+                    player = player,
+                    onVolumeKey = { kc -> playerHostView?.handleVolumeKey(kc) ?: false },
+                    onCycleAspect = { nextResize() },
+                    onSetSpeed = { sp -> setPlayBackSpeed(sp) },
+                    onToggleHud = { onClickChange() },
+                    onOpenSettings = { playerBinding?.let { b -> CloudCinemaPlayerEnhancer.showSettingsDialog(ctx, b) } }
+                )
+            ) {
+                return true
+            }
+        }
         if (hasNavigated) {
             autoHide()
             return false
@@ -1384,6 +1401,22 @@ open class FullScreenPlayer : AbstractPlayerFragment<FragmentPlayerBinding>(
         val view = binding.root
         // init variables
         setPlayBackSpeed(DataStoreHelper.playBackSpeed)
+        context?.let { ctx ->
+            playerBinding?.let { pb ->
+                CloudCinemaPlayerEnhancer.attach(
+                    context = ctx,
+                    binding = pb,
+                    isShowingProvider = { isShowing },
+                    isLockedProvider = { isLocked },
+                    onShowHud = { if (!isShowing) onClickChange() },
+                    onAutoHide = { autoHide() },
+                    onVolumeKey = { kc -> playerHostView?.handleVolumeKey(kc) ?: false }
+                )
+                pb.playerCinemaSettingsBtt.setOnClickListener {
+                    CloudCinemaPlayerEnhancer.showSettingsDialog(ctx, pb)
+                }
+            }
+        }
         savedInstanceState?.getLong(SUBTITLE_DELAY_BUNDLE_KEY)?.let {
             subtitleDelay = it
         }

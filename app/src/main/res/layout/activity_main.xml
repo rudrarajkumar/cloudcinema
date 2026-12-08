@@ -16,7 +16,7 @@
             android:id="@+id/nav_rail_view"
             android:layout_width="@dimen/nav_rail_view_width"
             android:layout_height="match_parent"
-            android:background="?attr/primaryGrayBackground"
+            android:background="@drawable/bg_cinema_nav_rail"
             android:descendantFocusability="afterDescendants"
             app:itemIconTint="@color/item_select_color"
             app:itemTextColor="@color/item_select_color"

@@ -1,4 +1,4 @@
-name: Build CloudCinema APK
+name: Build NovaFlix APK
 
 on:
   push:
@@ -11,7 +11,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: "cloudcinema-apk-${{ github.ref }}"
+  group: "novaflix-apk-${{ github.ref }}"
   cancel-in-progress: true
 
 jobs:
@@ -24,15 +24,19 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+      - name: Generate Obsidian Crimson launcher PNGs
+        run: python3 scripts/generate_novaflix_icons.py
+      - name: Bundle MovieBox, KissKH and HDHub4u plugins
+        run: python3 scripts/bundle_novaflix_plugins.py
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
-      - name: Build CloudCinema APK
+      - name: Build NovaFlix APK
         run: ./gradlew assembleStableDebug --no-daemon
-      - name: Upload CloudCinema APK
+      - name: Upload NovaFlix APK
         uses: actions/upload-artifact@v4
         with:
-          name: CloudCinema-Tablet-APK
+          name: NovaFlix-Tablet-APK
           path: app/build/outputs/apk/stable/debug/*.apk
           if-no-files-found: error

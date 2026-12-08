@@ -154,7 +154,7 @@ android {
         }
         debug {
             isDebuggable = true
-            applicationIdSuffix = ".cinema"
+            applicationIdSuffix = ".novaflix"
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"

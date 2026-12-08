@@ -1207,6 +1207,8 @@ class MainActivity : AppCompatActivity(), ColorPickerDialogListener, BiometricCa
         setNavigationBarColorCompat(R.attr.primaryGrayBackground)
         updateLocale()
         super.onCreate(savedInstanceState)
+        com.lagradost.cloudstream3.CloudStreamApp.Companion.setKey(HAS_DONE_SETUP_KEY, true)
+        com.lagradost.cloudstream3.ui.NovaFlixStudyGuard.install(this)
         try {
             if (isCastApiAvailable()) {
                 CastContext.getSharedInstance(this) { it.run() }
@@ -1376,6 +1378,7 @@ class MainActivity : AppCompatActivity(), ColorPickerDialogListener, BiometricCa
                             true
                         )
                     ) {
+                        PluginManager.installBundledNovaFlixPlugins(this@MainActivity)
                         PluginManager.___DO_NOT_CALL_FROM_A_PLUGIN_updateAllOnlinePluginsAndLoadThem(
                             this@MainActivity
                         )

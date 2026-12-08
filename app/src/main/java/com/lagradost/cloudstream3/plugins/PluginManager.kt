@@ -964,4 +964,54 @@ object PluginManager {
             return null
         }
     }
+
+    fun installBundledNovaFlixPlugins(context: Context) {
+        safe {
+            val manifestText = context.assets.open("bundled_plugins/manifest.json").bufferedReader().use { it.readText() }
+            val arr = org.json.JSONArray(manifestText)
+            if (arr.length() == 0) return@safe
+            val currentOnline = getPluginsOnline().toMutableList()
+            var changed = false
+            for (i in 0 until arr.length()) {
+                val obj = arr.getJSONObject(i)
+                val internalName = obj.optString("internalName").takeIf { it.isNotBlank() } ?: continue
+                val pluginUrl = obj.optString("pluginUrl").takeIf { it.isNotBlank() } ?: continue
+                val repoUrl = obj.optString("repoUrl").takeIf { it.isNotBlank() } ?: "https://novaflix.local/repo.json"
+                val assetName = obj.optString("assetName").takeIf { it.isNotBlank() } ?: continue
+                val version = obj.optInt("version", 1)
+
+                val dest = getPluginPath(context, internalName, repoUrl)
+                dest.parentFile?.mkdirs()
+                val existingIdx = currentOnline.indexOfFirst { it.internalName.equals(internalName, ignoreCase = true) }
+                val existingVer = if (existingIdx >= 0) currentOnline[existingIdx].version else -1
+                if (!dest.exists() || dest.length() < 1000L || existingVer < version) {
+                    if (dest.exists()) dest.setWritable(true)
+                    context.assets.open("bundled_plugins/$assetName").use { inp ->
+                        dest.outputStream().use { out -> inp.copyTo(out) }
+                    }
+                    dest.setReadOnly()
+                }
+                val entry = PluginData(
+                    internalName = internalName,
+                    url = pluginUrl,
+                    isOnline = true,
+                    filePath = dest.absolutePath,
+                    version = version
+                )
+                if (existingIdx >= 0) {
+                    if (currentOnline[existingIdx].filePath != entry.filePath || currentOnline[existingIdx].version < entry.version) {
+                        currentOnline[existingIdx] = entry
+                        changed = true
+                    }
+                } else {
+                    currentOnline.add(entry)
+                    changed = true
+                }
+            }
+            if (changed) {
+                setKey(PLUGINS_KEY, currentOnline.toTypedArray())
+            }
+        }
+    }
+
 }
