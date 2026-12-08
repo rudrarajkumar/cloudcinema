@@ -495,7 +495,7 @@
                         android:layout_height="70dp"
                         android:layout_gravity="center"
                         android:padding="16dp"
-                        android:background="@drawable/bg_cinema_circle_glass"
+                        android:background="@drawable/video_tap_button_always_white"
                         android:nextFocusLeft="@id/player_rew"
 
                         android:nextFocusRight="@id/player_ffwd"
@@ -716,7 +716,7 @@
                 android:layout_marginBottom="16dp"
                 android:paddingTop="8dp"
                 android:paddingBottom="4dp"
-                android:background="@drawable/bg_cinema_dock_glass"
+                android:background="@android:color/transparent"
                 android:gravity="center_vertical"
                 android:orientation="vertical"
                 app:layout_constraintBottom_toBottomOf="parent"
@@ -780,16 +780,16 @@
                         android:layout_width="0dp"
                         android:layout_height="30dp"
                         android:layout_weight="1"
-                        app:bar_height="5dp"
+                        app:bar_height="3.5dp"
                         app:layout_constraintBottom_toBottomOf="@id/exo_position"
                         app:layout_constraintEnd_toStartOf="@id/exo_duration"
                         app:layout_constraintStart_toEndOf="@+id/exo_position"
-                        app:played_color="?attr/colorPrimary"
+                        app:played_color="#E50914"
 
-                        app:scrubber_color="?attr/colorPrimary"
+                        app:scrubber_color="#E50914"
                         app:scrubber_dragged_size="20dp"
                         app:scrubber_enabled_size="16dp"
-                        app:unplayed_color="@color/videoProgress" />
+                        app:unplayed_color="#40FFFFFF" />
 
                     <TextView
                         android:id="@id/exo_duration"
@@ -899,7 +899,7 @@
                                                         <com.google.android.material.button.MaterialButton
                                 android:id="@+id/player_cinema_settings_btt"
                                 style="@style/VideoButton"
-                                android:text="Glass UI"
+                                android:text="Study Timer"
                                 app:icon="@drawable/ic_baseline_tune_24" />
 
 <com.google.android.material.button.MaterialButton

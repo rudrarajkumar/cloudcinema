@@ -1,0 +1,29 @@
+[
+  {
+    "key": "moviebox",
+    "internalName": "MovieBoxProviderIN",
+    "pluginUrl": "https://raw.githubusercontent.com/NivinCNC/CNCVerse-Cloud-Stream-Extension/builds/MovieBoxProviderIN.cs3",
+    "repoUrl": "https://raw.githubusercontent.com/NivinCNC/CNCVerse-Cloud-Stream-Extension/refs/heads/builds/CNC.json",
+    "repoName": "CNC Repo(All Language)",
+    "version": 58,
+    "assetName": "MovieBoxProviderIN.cs3"
+  },
+  {
+    "key": "kisskh",
+    "internalName": "KisskhProvider",
+    "pluginUrl": "https://raw.githubusercontent.com/phisher98/cloudstream-extensions-phisher/builds/KisskhProvider.cs3",
+    "repoUrl": "https://raw.githubusercontent.com/phisher98/cloudstream-extensions-phisher/refs/heads/builds/repo.json",
+    "repoName": "Phisher Repo",
+    "version": 28,
+    "assetName": "KisskhProvider.cs3"
+  },
+  {
+    "key": "hdhub4u",
+    "internalName": "HDhub4u",
+    "pluginUrl": "https://raw.githubusercontent.com/phisher98/cloudstream-extensions-phisher/builds/HDhub4u.cs3",
+    "repoUrl": "https://raw.githubusercontent.com/phisher98/cloudstream-extensions-phisher/refs/heads/builds/repo.json",
+    "repoName": "Phisher Repo",
+    "version": 63,
+    "assetName": "HDhub4u.cs3"
+  }
+]

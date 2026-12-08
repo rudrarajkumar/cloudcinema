@@ -15,23 +15,20 @@ def write_png(path: Path, size: int, is_round: bool):
             if is_round and dist > r_max:
                 row.extend((0, 0, 0, 0))
                 continue
-            glow = max(0.0, 1.0 - dist / (size * 0.62)) ** 2.2
-            r, g, b, a = int(10 + 48 * glow), int(11 + 4 * glow), int(15 + 9 * glow), 255
-            if abs(dist - size * 0.41) < max(1.0, size * 0.015):
-                r, g, b = 120, 12, 20
-            in_left = (0.27 <= nx <= 0.38) and (0.24 <= ny <= 0.76)
-            in_right = (0.62 <= nx <= 0.73) and (0.24 <= ny <= 0.76)
-            diag_x = 0.27 + (ny - 0.24) * (0.62 - 0.27) / (0.76 - 0.24)
-            in_diag = (0.24 <= ny <= 0.76) and (diag_x <= nx <= diag_x + 0.115)
+            glow = max(0.0, 1.0 - dist / (size * 0.60)) ** 2.2
+            r, g, b = int(8 + 38 * glow), int(8 + 2 * glow), int(11 + 6 * glow)
+            in_left = (0.28 <= nx <= 0.39) and (0.23 <= ny <= 0.77)
+            in_right = (0.61 <= nx <= 0.72) and (0.23 <= ny <= 0.77)
+            diag_x = 0.28 + (ny - 0.23) * (0.61 - 0.28) / (0.77 - 0.23)
+            in_shadow = (0.23 <= ny <= 0.77) and (diag_x - 0.04 <= nx <= diag_x + 0.145)
+            in_diag = (0.23 <= ny <= 0.77) and (diag_x <= nx <= diag_x + 0.115)
             if in_left or in_right:
-                r, g, b = 178, 7, 16
+                r, g, b = 169, 6, 14
+            if (in_left or in_right) and in_shadow and not in_diag:
+                r, g, b = 90, 3, 8
             if in_diag:
                 r, g, b = 229, 9, 20
-            if 0.635 <= nx <= 0.715 and 0.31 <= ny <= 0.43:
-                t = (nx - 0.635) / 0.08
-                if abs(ny - 0.37) <= 0.055 * (1.0 - t):
-                    r, g, b = 255, 255, 255
-            row.extend((r, g, b, a))
+            row.extend((r, g, b, 255))
         rows.append(bytes(row))
     raw = b"".join(rows)
     def chunk(tag, data):
@@ -41,9 +38,8 @@ def write_png(path: Path, size: int, is_round: bool):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(png)
 
-DENSITIES = {"mipmap-mdpi": 48, "mipmap-hdpi": 72, "mipmap-xhdpi": 96, "mipmap-xxhdpi": 144, "mipmap-xxxhdpi": 192}
 res = Path("app/src/main/res")
-for folder, sz in DENSITIES.items():
+for folder, sz in {"mipmap-mdpi": 48, "mipmap-hdpi": 72, "mipmap-xhdpi": 96, "mipmap-xxhdpi": 144, "mipmap-xxxhdpi": 192}.items():
     write_png(res / folder / "ic_launcher.png", sz, False)
     write_png(res / folder / "ic_launcher_round.png", sz, True)
-print("Generated Obsidian Crimson launcher PNGs for all 5 densities!")
+print("Generated Obsidian Crimson N PNGs!")

@@ -21,6 +21,8 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import com.google.android.material.button.MaterialButton
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import java.lang.ref.WeakReference
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -45,12 +47,23 @@ object NovaFlixStudyGuard {
     private var warned5m = false
     private var warned1m = false
 
+    @Volatile
+    var showFloatingPill: Boolean = false
+
+    private val _remainingSecFlow = MutableStateFlow(-1)
+    val remainingSecFlow: StateFlow<Int> = _remainingSecFlow
+
+    private val _isLockedFlow = MutableStateFlow(false)
+    val isLockedFlow: StateFlow<Boolean> = _isLockedFlow
+
     private val tickRunnable = object : Runnable {
         override fun run() {
             val act = currentActivityRef?.get()
             if (act == null || act.isFinishing || act.isDestroyed) return
             ensureDayFresh(act)
             if (isLockedToday(act)) {
+                _isLockedFlow.value = true
+                _remainingSecFlow.value = 0
                 showLockOverlay(act)
                 handler.postDelayed(this, 1000L)
                 return
@@ -60,6 +73,8 @@ object NovaFlixStudyGuard {
                 val used = getUsedSec(act) + 1
                 saveUsedSec(act, used)
                 val rem = (limit - used).coerceAtLeast(0)
+                _remainingSecFlow.value = rem
+                _isLockedFlow.value = false
                 updatePill(act, rem)
                 if (rem == 300 && !warned5m) {
                     warned5m = true
@@ -79,6 +94,8 @@ object NovaFlixStudyGuard {
 
     private fun triggerHardLockAndClose(act: Activity) {
         setLockedToday(act, true)
+        _isLockedFlow.value = true
+        _remainingSecFlow.value = 0
         showLockOverlay(act)
         Toast.makeText(act, "Time is up! NovaFlix is locked until tomorrow.", Toast.LENGTH_LONG).show()
         handler.postDelayed({ if (!act.isFinishing && !act.isDestroyed) act.finishAffinity() }, 1800L)
@@ -90,14 +107,34 @@ object NovaFlixStudyGuard {
         val sp = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val today = todayKey()
         if (sp.getString(KEY_DAY, "") != today) {
-            sp.edit().putString(KEY_DAY, today).putInt(KEY_LIMIT_SEC, 0).putInt(KEY_USED_SEC, 0).putBoolean(KEY_LOCKED_TODAY, false).apply()
-            warned5m = false; warned1m = false
+            sp.edit()
+                .putString(KEY_DAY, today)
+                .putInt(KEY_LIMIT_SEC, 0)
+                .putInt(KEY_USED_SEC, 0)
+                .putBoolean(KEY_LOCKED_TODAY, false)
+                .apply()
+            warned5m = false
+            warned1m = false
+            _isLockedFlow.value = false
+            _remainingSecFlow.value = -1
         }
     }
 
-    fun getLimitSec(context: Context): Int { ensureDayFresh(context); return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt(KEY_LIMIT_SEC, 0) }
-    fun getUsedSec(context: Context): Int { ensureDayFresh(context); return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt(KEY_USED_SEC, 0) }
-    fun getRemainingSec(context: Context): Int { val lim = getLimitSec(context); return if (lim <= 0) -1 else (lim - getUsedSec(context)).coerceAtLeast(0) }
+    fun getLimitSec(context: Context): Int {
+        ensureDayFresh(context)
+        return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt(KEY_LIMIT_SEC, 0)
+    }
+
+    fun getUsedSec(context: Context): Int {
+        ensureDayFresh(context)
+        return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt(KEY_USED_SEC, 0)
+    }
+
+    fun getRemainingSec(context: Context): Int {
+        val lim = getLimitSec(context)
+        return if (lim <= 0) -1 else (lim - getUsedSec(context)).coerceAtLeast(0)
+    }
+
     fun isLockedToday(context: Context): Boolean {
         ensureDayFresh(context)
         val sp = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -105,17 +142,32 @@ object NovaFlixStudyGuard {
         val lim = sp.getInt(KEY_LIMIT_SEC, 0)
         return lim > 0 && sp.getInt(KEY_USED_SEC, 0) >= lim
     }
-    private fun saveUsedSec(context: Context, used: Int) { context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putInt(KEY_USED_SEC, used).apply() }
-    private fun setLockedToday(context: Context, locked: Boolean) { context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_LOCKED_TODAY, locked).apply() }
-    private fun dp(context: Context, v: Float): Int = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, context.resources.displayMetrics).roundToInt()
-    private fun formatMmSs(totalSec: Int): String {
-        val h = totalSec / 3600; val m = (totalSec % 3600) / 60; val s = totalSec % 60
-        return if (h > 0) String.format(Locale.US, "%d:%02d:%02d", h, m, s) else String.format(Locale.US, "%02d:%02d", m, s)
+
+    private fun saveUsedSec(context: Context, used: Int) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putInt(KEY_USED_SEC, used).apply()
     }
-    private fun timeUntilMidnightText(): String {
+
+    private fun setLockedToday(context: Context, locked: Boolean) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_LOCKED_TODAY, locked).apply()
+    }
+
+    private fun dp(context: Context, v: Float): Int =
+        TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, context.resources.displayMetrics).roundToInt()
+
+    fun formatMmSs(totalSec: Int): String {
+        val s = totalSec.coerceAtLeast(0)
+        val h = s / 3600
+        val m = (s % 3600) / 60
+        val sec = s % 60
+        return if (h > 0) String.format(Locale.US, "%d:%02d:%02d", h, m, sec)
+        else String.format(Locale.US, "%02d:%02d", m, sec)
+    }
+
+    fun timeUntilMidnightText(): String {
         val now = Calendar.getInstance()
         val next = Calendar.getInstance().apply {
-            add(Calendar.DAY_OF_YEAR, 1); set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
+            add(Calendar.DAY_OF_YEAR, 1)
+            set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
         }
         val diff = ((next.timeInMillis - now.timeInMillis) / 1000L).coerceAtLeast(0L)
         return String.format(Locale.US, "%02dh %02dm %02ds", diff / 3600L, (diff % 3600L) / 60L, diff % 60L)
@@ -146,6 +198,8 @@ object NovaFlixStudyGuard {
         ensureDayFresh(activity)
         handler.removeCallbacks(tickRunnable)
         if (isLockedToday(activity)) {
+            _isLockedFlow.value = true
+            _remainingSecFlow.value = 0
             showLockOverlay(activity)
             handler.postDelayed(tickRunnable, 1000L)
             return
@@ -153,9 +207,12 @@ object NovaFlixStudyGuard {
         removeLockOverlay(activity)
         val lim = getLimitSec(activity)
         if (lim <= 0) {
+            _remainingSecFlow.value = -1
             activity.window.decorView.post { showDailyLimitPicker(activity, mandatory = true) }
         } else {
-            updatePill(activity, (lim - getUsedSec(activity)).coerceAtLeast(0))
+            val rem = (lim - getUsedSec(activity)).coerceAtLeast(0)
+            _remainingSecFlow.value = rem
+            updatePill(activity, rem)
             handler.postDelayed(tickRunnable, 1000L)
         }
     }
@@ -177,15 +234,16 @@ object NovaFlixStudyGuard {
         }
         root.addView(TextView(activity).apply {
             text = if (isLoweringOnly) {
-                "Remaining today: ${formatMmSs(existingRem)}\nOnce locked, today's limit can only be shortened - never increased until tomorrow."
+                "Remaining today: ${formatMmSs(existingRem)}\nOnce set, today's limit can only be shortened - never increased until 12:00 AM."
             } else {
                 "Choose your NovaFlix watch limit for today.\nWhen time runs out, NovaFlix closes and stays locked until tomorrow (12:00 AM)."
             }
-            textSize = 13f; setPadding(0, 0, 0, dp(activity, 12f))
+            textSize = 13f
+            setPadding(0, 0, 0, dp(activity, 12f))
         })
 
         val customInput = EditText(activity).apply {
-            hint = if (isLoweringOnly) "New lower total minutes (max ${existingLimit / 60}m)" else "Custom minutes (e.g. 40)"
+            hint = if (isLoweringOnly) "New lower total minutes (max ${existingLimit / 60}m)" else "Custom minutes (e.g. 45)"
             inputType = InputType.TYPE_CLASS_NUMBER
             setText(if (isLoweringOnly) "${(existingLimit / 60).coerceAtLeast(1)}" else "45")
         }
@@ -220,6 +278,7 @@ object NovaFlixStudyGuard {
                 activity.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
                     .putString(KEY_DAY, todayKey()).putInt(KEY_LIMIT_SEC, sec).apply()
                 val rem = (sec - getUsedSec(activity)).coerceAtLeast(0)
+                _remainingSecFlow.value = rem
                 if (rem <= 0) triggerHardLockAndClose(activity)
                 else {
                     updatePill(activity, rem)
@@ -241,6 +300,10 @@ object NovaFlixStudyGuard {
     private fun updatePill(activity: Activity, remainingSec: Int) {
         val decor = activity.window?.decorView as? FrameLayout ?: return
         var pill = decor.findViewWithTag<TextView>(PILL_TAG)
+        if (!showFloatingPill) {
+            pill?.visibility = View.GONE
+            return
+        }
         if (pill == null) {
             pill = TextView(activity).apply {
                 tag = PILL_TAG
@@ -259,8 +322,8 @@ object NovaFlixStudyGuard {
                     ViewGroup.LayoutParams.WRAP_CONTENT,
                     Gravity.TOP or Gravity.END
                 ).apply {
-                    topMargin = dp(activity, 34f)
-                    marginEnd = dp(activity, 14f)
+                    topMargin = dp(activity, 22f)
+                    marginEnd = dp(activity, 16f)
                 }
                 setOnClickListener { showDailyLimitPicker(activity, mandatory = false) }
             }
@@ -290,7 +353,7 @@ object NovaFlixStudyGuard {
             gravity = Gravity.CENTER
             isClickable = true
             isFocusable = true
-            setBackgroundColor(Color.parseColor("#FA08090D"))
+            setBackgroundColor(Color.parseColor("#FC08080B"))
             val pad = dp(activity, 32f)
             setPadding(pad, pad, pad, pad)
             layoutParams = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
@@ -298,7 +361,7 @@ object NovaFlixStudyGuard {
         overlay.addView(TextView(activity).apply {
             text = "NOVAFLIX STUDY GUARD"
             setTextColor(Color.parseColor("#E50914"))
-            textSize = 13f; letterSpacing = 0.22f; typeface = Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER
+            textSize = 13f; letterSpacing = 0.24f; typeface = Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER
         })
         overlay.addView(TextView(activity).apply {
             text = "Daily Watch Limit Reached"
@@ -306,7 +369,7 @@ object NovaFlixStudyGuard {
             setPadding(0, dp(activity, 12f), 0, dp(activity, 10f))
         })
         overlay.addView(TextView(activity).apply {
-            text = "NovaFlix is locked for the rest of today so you stay on track with your studies."
+            text = "NovaFlix is locked for the rest of today so you stay focused on your studies."
             setTextColor(Color.parseColor("#CCFFFFFF")); textSize = 15f; gravity = Gravity.CENTER
             setPadding(0, 0, 0, dp(activity, 20f))
         })

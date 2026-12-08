@@ -1209,6 +1209,8 @@ class MainActivity : AppCompatActivity(), ColorPickerDialogListener, BiometricCa
         super.onCreate(savedInstanceState)
         com.lagradost.cloudstream3.CloudStreamApp.Companion.setKey(HAS_DONE_SETUP_KEY, true)
         com.lagradost.cloudstream3.ui.NovaFlixStudyGuard.install(this)
+        PluginManager.installBundledNovaFlixPlugins(this)
+        afterPluginsLoadedEvent += { com.lagradost.cloudstream3.ui.novaflix.NovaFlixBridge.pluginsVersion.value += 1 }
         try {
             if (isCastApiAvailable()) {
                 CastContext.getSharedInstance(this) { it.run() }
@@ -1308,11 +1310,11 @@ class MainActivity : AppCompatActivity(), ColorPickerDialogListener, BiometricCa
             )
 
             composeView.apply {
+                visibility = View.VISIBLE
                 setContent {
-                    CloudStreamThemeAppSettings {
-                        MainActivityScreen.Content()
-                    }
+                    com.lagradost.cloudstream3.ui.novaflix.NovaFlixRoot()
                 }
+                bringToFront()
             }
         }
 
@@ -1686,7 +1688,25 @@ class MainActivity : AppCompatActivity(), ColorPickerDialogListener, BiometricCa
             supportFragmentManager.findFragmentById(R.id.nav_host_fragment) as NavHostFragment
         val navController = navHostFragment.navController
 
+        com.lagradost.cloudstream3.ui.novaflix.NovaFlixBridge.launchPlayerCallback = { playerBundle ->
+            runOnUiThread {
+                try {
+                    navController.navigate(R.id.global_to_navigation_player, playerBundle)
+                } catch (e: Exception) {
+                    logError(e)
+                }
+            }
+        }
         navController.addOnDestinationChangedListener { _: NavController, navDestination: NavDestination, bundle: Bundle? ->
+            val inPlayer = navDestination.matchDestination(R.id.navigation_player)
+            com.lagradost.cloudstream3.ui.novaflix.NovaFlixBridge.isPlayerOpen.value = inPlayer
+            com.lagradost.cloudstream3.ui.NovaFlixStudyGuard.showFloatingPill = inPlayer
+            findViewById<View?>(R.id.nav_rail_view)?.visibility = View.GONE
+            findViewById<View?>(R.id.nav_view)?.visibility = View.GONE
+            findViewById<View?>(R.id.compose_view)?.let { cv ->
+                cv.visibility = if (inPlayer) View.GONE else View.VISIBLE
+                if (!inPlayer) cv.bringToFront()
+            }
             // Intercept search and add a query
             updateNavBar(navDestination)
             if (navDestination.matchDestination(R.id.navigation_search) && !nextSearchQuery.isNullOrBlank()) {
@@ -2035,22 +2055,7 @@ class MainActivity : AppCompatActivity(), ColorPickerDialogListener, BiometricCa
             removeKey(USER_SELECTED_HOMEPAGE_API)
         }
 
-        try {
-            if (getKey<Boolean>(HAS_DONE_SETUP_KEY, false) != true) {
-                navController.navigate(R.id.navigation_setup_language)
-                // If no plugins bring up extensions screen
-            } else if (PluginManager.getPluginsOnline().isEmpty()
-                && PluginManager.getPluginsLocal().isEmpty()
-//                && PREBUILT_REPOSITORIES.isNotEmpty()
-            ) {
-                navController.navigate(
-                    R.id.navigation_setup_extensions,
-                    SetupFragmentExtensions.newInstance(false)
-                )
-            }
-        } catch (e: Exception) {
-            logError(e)
-        }
+        // NovaFlix standalone mode: skip CloudStream setup & extensions wizard
 
 //        Used to check current focus for TV
 //        main {
